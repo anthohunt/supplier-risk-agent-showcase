@@ -1,0 +1,26 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest==8.3.4
+      - name: Links, figures, diagrams, private data
+        run: pytest -q tests
+      - name: External links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          # LinkedIn refuses automated requests (HTTP 999).
+          args: --no-progress --exclude linkedin.com README.md README.fr.md
+          fail: true

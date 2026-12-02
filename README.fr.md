@@ -1,42 +1,67 @@
 [English](README.md) · **Français**
 
-**Anthony Hunt** · [Fiche du projet sur ingevision.cloud](https://ingevision.cloud/?p=risque-fournisseur) · [LinkedIn](https://www.linkedin.com/in/anthony-hunt-3948a9196) · [Profil GitHub](https://github.com/anthohunt)
-
-> Dépôt vitrine : le code et les données de ce projet sont privés ; ce README le décrit.
-
 # Agent risque fournisseur
 
-Un petit modèle de 0,8 milliard de paramètres qui lit la presse et signale, hors ligne, les articles qui annoncent un risque pour un fournisseur.
+**Un modèle de 0,8 milliard de paramètres, sur un ordinateur portable, lit la presse et signale les articles qui annoncent un risque pour un fournisseur d'un client.**
 
-## Le problème
+![Schéma animé : un article part du flux de presse GDELT, passe par le collecteur, le harnais, le modèle Kev-0.8B et les règles en code jusqu'à l'alerte à l'écran, puis les vraies mesures du banc](docs/demo.fr.gif)
 
-Une équipe achats doit savoir vite quand un de ses fournisseurs subit un incident qui peut freiner ses livraisons : arrêt de production, grève, procès, difficulté financière, pénurie, attaque informatique. Ce projet est un cas client : l'agent suit une liste de 94 fournisseurs et doit tourner sur un ordinateur portable, sans envoyer de données à l'extérieur.
+*Le trajet d'un article, puis les mesures du banc.*
+
+## Résultats
+
+| Mesure | Score |
+|---|---|
+| Examen scellé 1 (240 articles, seuil 224) | **205 / 240 (85,4 %)**, non réussi |
+| Modèle seul, 1 020 articles de mise au point | 76,18 % |
+| Meilleur harnais, mêmes 1 020 articles de mise au point | 90,39 % (922 / 1 020) |
+| Meilleur harnais, les 702 articles de mise au point que la recherche n'avait jamais vus | environ 88 % |
+| Appli Windows contre banc, 100 articles | mêmes décisions sur 100 / 100 |
+
+Le score d'examen est celui à lire en premier : les 90,39 % sont mesurés sur des articles qui ont servi à améliorer le harnais. L'écart entre les deux vient d'un sur-ajustement à ces articles ; un lot de contrôle caché a été ajouté pour cette raison.
 
 ## Comment ça marche
 
-- Les articles arrivent du flux mondial de presse GDELT ; l'agent lit l'article complet.
-- Il cherche si un fournisseur de la liste subit un événement perturbateur encore en cours, parmi six types : production, travail, légal, financier, prix ou pénurie, cyber.
-- Le code vérifie la source : le domaine du site doit figurer dans une liste fermée de 2 033 domaines fiables.
-- Décision : « risque » si le signal vient d'une source fiable, « à vérifier » sinon (un humain tranche), « pas de risque » sans signal.
-- Les poids du modèle ne sont pas modifiés. Seul le harnais autour du modèle (questions posées, découpage, règles) est amélioré, par La boucle : un agent chercheur propose des essais, chacun est mesuré, et un examen scellé décide.
+- **Suivre une liste de fournisseurs.** 94 fournisseurs d'un cas client ; les articles viennent du flux de presse GDELT et sont lus en entier sur le site de l'éditeur.
+- **Trois verdicts.** Risque, à vérifier, pas de risque. Un signal = un fournisseur de la liste touché par un événement encore en cours, parmi six types : production, social, judiciaire, financier, prix ou pénurie, cyber.
+- **Sources vérifiées par le code.** Un signal devient un risque seulement si le site figure dans une liste fermée de 2 033 domaines fiables ; sinon un humain tranche.
+- **Modèle inchangé.** [Kev-0.8B](https://github.com/jaredpalmer/kev) est un modèle de décision open source de Jared Palmer (Apache-2.0), construit sur Qwen3.5-0.8B-Base ; ses poids ne sont pas modifiés. Seul le harnais autour (questions posées, découpage, règles) est amélioré, par [La boucle](https://github.com/anthohunt/la-boucle-engine), ma méthode d'amélioration de harnais : un agent chercheur propose des essais, chacun est mesuré, un examen scellé décide.
+- **Appli Windows.** Un `.exe` autonome en anglais : les articles avec leur verdict, une alerte sur un risque, le raisonnement de l'agent.
 
-## Ce qui est construit
+## Architecture
 
-- Banc de test équilibré entre les trois décisions : examen scellé de 240 articles, vérification de 240 articles. Seuil de réussite fixé à 224 justes sur 240.
-- Entraînement mesuré sur 1 020 articles : de 76,18 % de décisions justes pour le modèle seul à 90,39 % (922 sur 1 020) avec le meilleur harnais.
-- Premier examen : 205 justes sur 240 (85,4 %), sous le seuil. Cause : sur-ajustement aux articles d'entraînement, d'où l'ajout d'un lot de contrôle caché.
-- Application Windows autonome, en anglais : liste des articles avec leur verdict, alerte sur un risque et raisonnement de l'agent. Taille totale 2,57 Go (modèle 1,52 Go, moteur 0,94 Go, application 0,11 Go). Sur 100 articles, décisions identiques à celles du banc ; 3,97 s par article en moyenne.
+![Architecture de l'agent risque fournisseur : GDELT liste les articles, le collecteur récupère le texte complet chez l'éditeur, le harnais pose ses questions à Kev-0.8B sur le portable, les règles en code transforment ses réponses en risque, à vérifier ou pas de risque, et la fenêtre alerte l'acheteur](docs/architecture.fr.svg)
 
-État : en pause. Le second examen n'a pas été passé.
+## Lots d'articles
 
-## Ce qui est public
+| Lot | Taille | Usage | Vu pendant l'amélioration du harnais |
+|---|---|---|---|
+| Mise au point | 1 020 | les essais de La boucle y sont mesurés | oui |
+| Vérification | 240 | équilibré entre les trois verdicts, seuil 224 | non |
+| Examen scellé | 240 | équilibré entre les trois verdicts, seuil 224, décide | non |
+| Contrôle caché | non publiée | ajouté après l'examen 1 contre le sur-ajustement | non |
 
-Cette page seulement. Le code, les données et l'application sont un livrable client confidentiel.
+## Appli
 
-## Pile technique
+Elle fait tourner le harnais de l'examen 1. 2,57 Go en tout (modèle 1,52 Go, moteur llama.cpp 0,94 Go, appli 0,11 Go). 3,97 s par article en moyenne, mesuré sur une carte graphique partagée avec le banc, pas sur le portable cible.
 
-- Kev-0.8B, modèle de décision open source basé sur Qwen3.5-0.8B
-- Python, PyTorch et transformers pour l'entraînement
-- llama.cpp (CUDA) comme moteur de l'application
-- PyInstaller pour l'exécutable Windows
-- GDELT pour le flux d'articles
+## Limites
+
+- L'examen 1 n'est pas réussi (205 / 240 pour un seuil de 224) ; l'examen 2 n'a pas été passé.
+- Seule l'exactitude globale est publiée ici ; pas de chiffres par verdict, donc le taux de risques manqués n'apparaît pas.
+- La vitesse vient d'une carte graphique partagée ; le moteur est llama.cpp avec CUDA, qui suppose une carte NVIDIA.
+- Le code, les données et l'appli sont un livrable client confidentiel : rien ici ne peut être relancé.
+
+## État
+
+En pause depuis octobre 2026. Examen 2 non passé. Ce dépôt ne contient que cette description et ses schémas.
+
+**Pile.** Kev-0.8B, Python, PyTorch et transformers sur le banc, llama.cpp (CUDA) dans l'appli, PyInstaller pour l'exécutable Windows, GDELT pour le flux d'articles.
+
+## Licence
+
+Le texte et les schémas de ce dépôt sont sous [CC BY 4.0](LICENSE). Le code et les données du projet ne sont pas publiés.
+
+---
+
+**Anthony Hunt** · [Fiche du projet sur ingevision.cloud](https://ingevision.cloud/?p=risque-fournisseur) · [LinkedIn](https://www.linkedin.com/in/anthony-hunt-3948a9196) · [GitHub](https://github.com/anthohunt)
