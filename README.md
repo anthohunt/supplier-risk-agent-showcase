@@ -1,42 +1,46 @@
 **English** · [Français](README.fr.md)
 
-**Anthony Hunt** · [Project page on ingevision.cloud](https://ingevision.cloud/?lang=en&p=risque-fournisseur) · [LinkedIn](https://www.linkedin.com/in/anthony-hunt-3948a9196) · [GitHub profile](https://github.com/anthohunt)
-
-> Showcase repository: the code and data of this project are private; this README describes it.
-
 # Supplier risk agent
 
-A small 0.8-billion-parameter model that reads the news and flags, offline, the articles that announce a risk for a supplier.
+**A 0.8-billion-parameter model, run on a laptop, reads the news and flags the articles that announce a risk for one of a client's suppliers.**
 
-## The problem
+![Animated diagram: one article goes from the GDELT news feed through the collector, the harness, the Kev-0.8B model and the rules in code to the alert on screen, then the bench's real measurements](docs/demo.gif)
 
-A procurement team needs to know quickly when one of its suppliers is hit by an incident that can slow its deliveries: a production stop, a strike, a lawsuit, financial trouble, a shortage, a cyberattack. This project is a client case: the agent follows a list of 94 suppliers and must run on a laptop, without sending data outside.
+<details><summary>French version</summary>
 
-## How it works
+![Schéma animé : un article part du flux de presse GDELT, passe par le collecteur, le harnais, le modèle Kev-0.8B et les règles en code jusqu'à l'alerte à l'écran, puis les vraies mesures du banc](docs/demo.fr.gif)
 
-- Articles come from the GDELT global news feed; the agent reads the full article.
-- It looks for a listed supplier that is hit by a disruptive event still under way, among six types: production, labour, legal, financial, price or shortage, cyber.
-- Code checks the source: the site's domain must be in a closed list of 2,033 reliable domains.
-- Decision: "risk" if the signal comes from a reliable source, "to check" otherwise (a human decides), "no risk" without a signal.
-- The model's weights are not changed. Only the harness around the model (questions asked, splitting, rules) is improved, by La boucle: a researcher agent proposes trials, each one is measured, and a sealed exam decides.
+</details>
 
-## What is built
+*One article's path, then the bench's measurements.*
 
-- Test bench balanced across the three decisions: a sealed exam of 240 articles, a verification set of 240 articles. Pass mark set at 224 correct out of 240.
-- Training measured on 1,020 articles: from 76.18% correct decisions for the model alone to 90.39% (922 out of 1,020) with the best harness.
-- First exam: 205 correct out of 240 (85.4%), below the pass mark. Cause: overfitting to the training articles, hence the addition of a hidden control set.
-- Standalone Windows application, in English: list of articles with their verdict, alert on a risk, and the agent's reasoning. Total size 2.57 GB (model 1.52 GB, engine 0.94 GB, application 0.11 GB). On 100 articles, decisions identical to the bench's; 3.97 s per article on average.
+## Using it
 
-Status: paused. The second exam has not been taken.
+- **Watch a supplier list.** 94 suppliers from a client case; articles come from the GDELT news feed and are read in full on the publisher's site.
+- **Three verdicts.** Risk, to check, no risk. A signal is a listed supplier hit by an event still under way, among six types: production, labour, legal, financial, price or shortage, cyber.
+- **Sources checked by code.** A signal becomes a risk only if the site is in a closed list of 2,033 reliable domains; otherwise a person decides.
+- **Model left as is.** Kev-0.8B's weights are never changed. [La boucle](https://github.com/anthohunt/la-boucle-engine) improves only the harness around it (questions, splitting, rules): a researcher agent proposes trials, each is measured, a sealed exam decides.
+- **Windows app.** A standalone `.exe` in English: articles with their verdict, an alert on a risk, the agent's reasoning.
 
-## What is public
+## Architecture
 
-This page only. The code, the data and the application are a confidential client deliverable.
+![Supplier risk agent architecture: GDELT lists articles, the collector fetches the full text from the publisher, the harness asks Kev-0.8B questions on the laptop, the rules in code turn its answers into risk, to check or no risk, and the window alerts the buyer](docs/architecture.svg)
 
-## Tech stack
+<details><summary>French version</summary>
 
-- Kev-0.8B, an open-source decision model based on Qwen3.5-0.8B
-- Python, PyTorch and transformers for training
-- llama.cpp (CUDA) as the application's engine
-- PyInstaller for the Windows executable
-- GDELT for the article feed
+![Architecture de l'agent risque fournisseur : GDELT liste les articles, le collecteur récupère le texte complet chez l'éditeur, le harnais pose ses questions à Kev-0.8B sur le portable, les règles en code transforment ses réponses en risque, à vérifier ou pas de risque, et la fenêtre alerte l'acheteur](docs/architecture.fr.svg)
+
+</details>
+
+## Status
+
+- **Bench.** Balanced across the three verdicts: sealed exam of 240 articles, verification of 240; pass mark 224 / 240 on both.
+- **Measured.** On 1,020 training articles: 76.18 % correct decisions for the model alone, 90.39 % (922) with the best harness, about 88 % on the 702 articles it had never seen.
+- **Exam 1.** 205 / 240 (85.4 %), below the pass mark: overfitting to the training articles, hence a hidden control set.
+- **App.** Runs the harness that sat exam 1. 2.57 GB in all (model 1.52, engine 0.94, app 0.11); same decisions as the bench on 100 / 100 articles; 3.97 s per article on average, GPU shared with the bench.
+- **Paused since October 2026.** Exam 2 not taken. Code, data and app are a confidential client deliverable: this repository holds only this page.
+- **Stack.** Kev-0.8B (open-source decision model built on Qwen3.5-0.8B), Python, PyTorch and transformers on the bench, llama.cpp (CUDA) in the app, PyInstaller.
+
+---
+
+**Anthony Hunt** · [ingevision.cloud](https://ingevision.cloud/?lang=en&p=risque-fournisseur) · [LinkedIn](https://www.linkedin.com/in/anthony-hunt-3948a9196) · [GitHub](https://github.com/anthohunt)
